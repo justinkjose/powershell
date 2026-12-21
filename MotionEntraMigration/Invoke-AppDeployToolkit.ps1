@@ -221,8 +221,8 @@ function Install-ADTDeployment
     # Step 3 - Restart popup
     $Message = "Your device has been updated for the Motion environment.`n`n" +
         "A restart is required to continue the migration.`n`n" +
-        "Restart Now: restart the device immediately.`n" +
-        "Skip: the device restarts automatically after 60 minutes.`n`n" +
+        "[bold]Restart Now[/bold]: restart the device immediately.`n" +
+        "[bold]Skip[/bold]: the device restarts automatically after 60 minutes.`n`n" +
         "You will get a warning 15 minutes before the restart to save your work."
 
     $Choice = Show-ADTInstallationPrompt -Message $Message -Subtitle 'Restart required' -ButtonLeftText 'Skip' -ButtonRightText 'Restart Now' -Timeout $PopupTimeout -NoExitOnTimeout
