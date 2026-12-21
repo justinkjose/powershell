@@ -1,0 +1,4 @@
+# Only the Motion Entra migration package is kept in this repo
+/RestartPrompt/
+/RestartPrompt_v3/
+/Tests/

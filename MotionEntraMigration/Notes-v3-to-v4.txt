@@ -1,0 +1,104 @@
+Motion Entra ID Migration - changes from the old v3 script to the v4 template
+==============================================================================
+
+Toolkit: PSAppDeployToolkit 4.1.8 (v4 template). The old script used the v3 template (3.7.0).
+This file is for reference only. The script does not read it.
+
+
+1. Files
+--------
+v3: Deploy-Application.ps1 / Deploy-Application.exe
+    AppDeployToolkit\AppDeployToolkitMain.ps1 is dot-sourced at the top of the script.
+v4: Invoke-AppDeployToolkit.ps1 / Invoke-AppDeployToolkit.exe
+    The PSAppDeployToolkit module is imported and Open-ADTSession is called at the bottom
+    of the script (template code, do not change).
+
+SCCM command line:
+v3: Deploy-Application.exe -DeploymentType Install
+v4: Invoke-AppDeployToolkit.exe -DeploymentType Install
+
+
+2. App variables
+----------------
+v3: separate variables
+      [string]$appVendor = 'motion'
+      [string]$appName = 'Entra Migration'
+      [string]$installTitle = 'Entra_Migration'
+v4: one hashtable
+      $adtSession = @{
+          AppVendor = 'Motion'
+          AppName = 'Entra Migration'
+          InstallTitle = 'Motion Entra ID Migration'
+      }
+
+
+3. Install / Uninstall sections
+-------------------------------
+v3: If ($deploymentType -ine 'Uninstall') { ... } ElseIf ($deploymentType -ieq 'Uninstall') { ... }
+    with [string]$installPhase = 'Pre-Installation' etc.
+v4: function Install-ADTDeployment { ... } and function Uninstall-ADTDeployment { ... }
+    with $adtSession.InstallPhase = 'Pre-Install' etc.
+
+
+4. Functions used in this script
+--------------------------------
+v3                                    v4
+Write-Log -Message -Severity 3        Write-ADTLogEntry -Message -Severity 3
+Show-InstallationPrompt               Show-ADTInstallationPrompt
+Execute-Process -Path -Parameters     Start-ADTProcess -FilePath -ArgumentList
+Get-LoggedOnUser                      Get-ADTLoggedOnUser
+Exit-Script -ExitCode 69001           Close-ADTSession -ExitCode 69001
+Resolve-Error                         Resolve-ADTErrorRecord
+
+(The v4 template still accepts the old v3 names only through the v3 compatibility layer,
+which this package does not use.)
+
+
+5. Popup timeout
+----------------
+v3: Show-InstallationPrompt ... -ExitOnTimeout $false
+v4: Show-ADTInstallationPrompt ... -NoExitOnTimeout
+In both versions the default is to END THE SCRIPT when the user does not answer in time.
+That is why the old script never reached the "no response = Skip" part. This script uses
+-NoExitOnTimeout so no answer is treated as Skip.
+
+
+6. Deploy mode
+--------------
+v3: default DeployMode is Interactive.
+v4: default DeployMode is Auto. When the package has no applications to close, Auto
+    switches to Silent and NO popup is shown.
+    Fix used here: NoProcessDetection = $true in $adtSession. Do not remove it.
+
+
+7. Popups when running as SYSTEM (SCCM)
+---------------------------------------
+v3 (3.7): the popup is shown from the SYSTEM session. It only appears if the SCCM program
+          has "Allow users to view and interact with the program installation" ticked.
+v4: the popup is shown in the logged on user's own session automatically.
+
+
+8. Restart warning
+------------------
+Old script: Skip created a SYSTEM scheduled task that ran shutdown /r /f /t 900 /c "..." after
+            45 minutes. The only warning was Windows' own shutdown message, and the task was
+            never removed.
+New script: the script waits 45 minutes itself, then runs shutdown /r /f /t 900 and shows a
+            PSADT popup "Your device will restart in 15 minutes". No scheduled task.
+            SCCM Maximum allowed run time must be 120 minutes.
+
+
+9. Exit codes
+-------------
+Old script: inner catch blocks set 69001 / 69002 and then used Throw. The outer catch then set
+            60001, so SCCM never saw 69001 or 69002.
+New script: Close-ADTSession -ExitCode 69001 is called directly when the Entra ID leave fails.
+            0 = success, 69001 = Entra ID leave failed, 60001 = unexpected error.
+
+
+10. Testing the popup only
+--------------------------
+powershell.exe -ExecutionPolicy Bypass -File .\Invoke-AppDeployToolkit.ps1 -TestPopup
+Skips dsregcmd, does not restart (the shutdown command is written to the log only) and uses
+short waits: 1 minute popup timeout, 2 minutes before the warning, 1 minute warning.
+Log: C:\ProgramData\Logs\Software (when not run as admin) or C:\Windows\Logs\Software.
