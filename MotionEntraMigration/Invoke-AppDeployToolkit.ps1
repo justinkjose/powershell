@@ -23,7 +23,7 @@ Auto, Interactive, NonInteractive or Silent. Leave it at the default so the user
 
 .PARAMETER TestPopup
 Test the popups only. Skips dsregcmd, does not restart the device (the shutdown command is only
-written to the log) and uses short wait times.
+written to the log), uses short wait times and can be run any number of times.
 
 .EXAMPLE
 Invoke-AppDeployToolkit.exe -DeploymentType Install
@@ -161,7 +161,8 @@ function Install-ADTDeployment
         New-Item -Path $MigrationFolder -ItemType Directory -Force | Out-Null
     }
 
-    if (Test-Path -LiteralPath $DoneFile)
+    # In test mode the popup can be run again and again, so the done file is ignored.
+    if (!$TestPopup -and (Test-Path -LiteralPath $DoneFile))
     {
         Write-ADTLogEntry -Message 'Migration already completed on this device. Nothing to do.'
         Close-ADTSession -ExitCode 0
