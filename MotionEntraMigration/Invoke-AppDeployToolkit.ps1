@@ -247,9 +247,9 @@ function Install-ADTDeployment
         Start-Sleep -Seconds 30
     }
 
-    $Minutes = [math]::Round($WarningTime / 60)
+    $Minutes = 15   # the message always says 15 minutes, also in test mode
     Restart-Device -Seconds $WarningTime -Comment "Motion migration: your device will restart in $Minutes minutes. Please save your work."
-    Show-ADTInstallationPrompt -Message "Your device will restart in $Minutes minutes.`n`nPlease save your work now." -Subtitle 'Restart warning' -ButtonRightText 'OK' -Timeout $WarningTime -NoWait
+    Show-ADTInstallationPrompt -Message "[bold]Your device will restart in $Minutes minutes.`n`nPlease save your work now.[/bold]" -Subtitle 'Restart warning' -ButtonRightText 'OK' -Timeout $WarningTime -NoWait
     Write-ADTLogEntry -Message 'Restart warning shown.'
 }
 
